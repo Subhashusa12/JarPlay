@@ -30,13 +30,13 @@ jobs:
         working-directory: upstream
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleDebug assembleRelease --no-daemon
       - name: Collect APKs
         run: |
           mkdir -p dist
-          find upstream/app/build/outputs/apk/debug -name "*.apk" -exec cp {} dist/JarPlay-debug.apk \;
-          find upstream/app/build/outputs/apk/release -name "*.apk" -exec cp {} dist/JarPlay-release-unsigned.apk \;
+          find upstream/app/build/outputs/apk -name "*.apk" -exec cp {} dist/ \;
           cp overlay/icons/play_store_icon_512.png dist/JarPlay-Icon-512x512.png
+          ls -lh dist/
       - uses: actions/upload-artifact@v4
         with:
           name: JarPlay-APKs
