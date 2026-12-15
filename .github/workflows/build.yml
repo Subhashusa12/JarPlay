@@ -1,0 +1,42 @@
+name: Build JarPlay APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: android-actions/setup-android@v3
+      - name: Unpack JarPlay & Clone Engine
+        run: |
+          unzip -o JarPlay-Android-Project.zip -d jarplay_src
+          rm -rf upstream
+          git clone --depth 1 https://github.com/nikita36078/J2ME-Loader.git upstream
+          cp -r jarplay_src/overlay jarplay_src/scripts .
+          [ -f admob_config.properties ] || cp jarplay_src/admob_config.properties .
+      - name: Apply JarPlay Patches
+        run: python3 scripts/apply_jarplay_patches.py
+      - name: Build APKs
+        working-directory: upstream
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug assembleRelease --no-daemon --stacktrace
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          find upstream/app/build/outputs/apk/debug -name "*.apk" -exec cp {} dist/JarPlay-debug.apk \;
+          find upstream/app/build/outputs/apk/release -name "*.apk" -exec cp {} dist/JarPlay-release-unsigned.apk \;
+          cp overlay/icons/play_store_icon_512.png dist/JarPlay-Icon-512x512.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JarPlay-APKs
+          path: dist/
+          retention-days: 30
