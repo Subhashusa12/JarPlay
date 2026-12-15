@@ -14,7 +14,9 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
       - name: Unpack JarPlay & Clone Engine
         run: |
           unzip -o JarPlay-Android-Project.zip -d jarplay_src
