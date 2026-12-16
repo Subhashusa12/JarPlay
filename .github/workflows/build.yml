@@ -1,4 +1,4 @@
-name: Build JarPlay APK
+name: Build JarPlay APK and AAB
 
 on:
   push:
@@ -23,22 +23,24 @@ jobs:
           rm -rf upstream
           git clone --depth 1 https://github.com/nikita36078/J2ME-Loader.git upstream
           cp -r jarplay_src/overlay jarplay_src/scripts .
-          [ -f admob_config.properties ] || cp jarplay_src/admob_config.properties .
+          cp -f jarplay_src/admob_config.properties .
       - name: Apply JarPlay Patches
         run: python3 scripts/apply_jarplay_patches.py
-      - name: Build APKs
+      - name: Build Signed Release APK and Google Play AAB
         working-directory: upstream
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug assembleRelease --no-daemon
-      - name: Collect APKs
+          ./gradlew assemblePlayRelease bundlePlayRelease --no-daemon
+      - name: Collect Release APK, Play Store AAB and Keystore
         run: |
           mkdir -p dist
-          find upstream/app/build/outputs/apk -name "*.apk" -exec cp {} dist/ \;
+          find upstream/app/build/outputs/apk -name "*.apk" -exec cp {} dist/JarPlay-v1.0-release.apk \;
+          find upstream/app/build/outputs/bundle -name "*.aab" -exec cp {} dist/JarPlay-v1.0-playstore.aab \;
+          cp upstream/app/jarplay-release.jks dist/jarplay-release.jks
           cp overlay/icons/play_store_icon_512.png dist/JarPlay-Icon-512x512.png
           ls -lh dist/
       - uses: actions/upload-artifact@v4
         with:
-          name: JarPlay-APKs
+          name: JarPlay-Release-APK-and-AAB
           path: dist/
           retention-days: 30
